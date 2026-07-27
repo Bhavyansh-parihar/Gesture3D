@@ -33,9 +33,36 @@ export const useGestures = () => {
 
     const thumbTip = landmarks[4];
     const indexTip = landmarks[8];
+    const middleTip = landmarks[12];
     const wrist = landmarks[0];
     const indexBase = landmarks[5];
+    const middleBase = landmarks[9];
     const pinkyBase = landmarks[17];
+
+    // Detect if fingers are crossed (Index and Middle finger)
+    // If crossed, the vector between their tips will point opposite to the vector between their bases
+    const baseLine = new THREE.Vector3().subVectors(
+      new THREE.Vector3(middleBase.x, middleBase.y, middleBase.z),
+      new THREE.Vector3(indexBase.x, indexBase.y, indexBase.z)
+    );
+    const tipLine = new THREE.Vector3().subVectors(
+      new THREE.Vector3(middleTip.x, middleTip.y, middleTip.z),
+      new THREE.Vector3(indexTip.x, indexTip.y, indexTip.z)
+    );
+    
+    // If dot product is negative, the tips have crossed each other relative to their bases
+    const isFingersCrossed = baseLine.dot(tipLine) < -0.01; 
+
+    if (isFingersCrossed) {
+      if (isGrabbed || gestureState !== 'idle') {
+        setGrabbed(false);
+        setGestureState('idle');
+      }
+      prevPinchCenter.current = null;
+      prevPinchDist.current = null;
+      prevPalmNormal.current = null;
+      return; // Block any further action
+    }
 
     const dist = distance3D(thumbTip, indexTip);
     const isPinching = dist < PINCH_THRESHOLD;
